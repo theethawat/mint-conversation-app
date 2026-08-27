@@ -1,0 +1,6 @@
+{
+  "name": "Mint (มิ้นท์) - AI Friend",
+  "description": "A mobile-friendly AI conversation and voice chat app with Mint, your warm and cheerful best friend in Fukuoka.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

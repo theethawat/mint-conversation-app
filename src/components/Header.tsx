@@ -1,0 +1,101 @@
+import React from 'react';
+import { Phone, Info, Trash2, Sparkles, MapPin, Heart } from 'lucide-react';
+import { MINT_PROFILE } from '../characterData';
+
+interface HeaderProps {
+  onStartVoiceCall: () => void;
+  onOpenProfile: () => void;
+  onClearHistory: () => void;
+  messageCount: number;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  onStartVoiceCall,
+  onOpenProfile,
+  onClearHistory,
+  messageCount,
+}) => {
+  return (
+    <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 py-3.5 sm:px-6">
+      <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
+        {/* Left: Avatar & Info */}
+        <div
+          onClick={onOpenProfile}
+          className="flex items-center gap-3 cursor-pointer group hover:opacity-95 transition-opacity"
+          title="ดูโปรไฟล์มิ้นท์"
+          role="button"
+          tabIndex={0}
+        >
+          <div className="relative">
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-[#A8E6CF] to-[#DCEDC1] p-0.5 shadow-inner flex items-center justify-center overflow-hidden">
+              <img
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80"
+                alt="มิ้นท์ (Mint)"
+                className="w-full h-full object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
+                referrerPolicy="no-referrer"
+              />
+            </div>
+            {/* Online Indicator */}
+            <div className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white rounded-full shadow-2xs"></div>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="font-bold text-gray-800 text-base sm:text-lg leading-tight">
+                {MINT_PROFILE.nameThai} <span className="text-gray-400 font-normal text-sm">({MINT_PROFILE.name})</span>
+              </h1>
+              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#A8E6CF]/30 text-emerald-800 border border-[#A8E6CF]/50">
+                เพื่อนสนิท
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium tracking-wide mt-0.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span>
+              <span className="uppercase text-[11px]">กำลังใช้งาน</span>
+              <span className="text-gray-300">•</span>
+              <span className="text-gray-500 font-normal flex items-center gap-1">
+                <MapPin className="w-3 h-3 text-rose-400 inline" />
+                ฟุกุโอกะ
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Actions */}
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Voice Call Button */}
+          <button
+            onClick={onStartVoiceCall}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#A8E6CF] to-[#c2f2dc] text-gray-800 text-xs sm:text-sm font-semibold shadow-2xs hover:shadow-xs hover:from-[#97dfc4] hover:to-[#b1eccf] active:scale-95 transition-all border border-[#94dbbe]/40"
+            title="โทรคุยสดกับมิ้นท์ (Live Voice API)"
+          >
+            <Phone className="w-3.5 h-3.5 fill-slate-800" />
+            <span className="hidden sm:inline">โทรคุยสด</span>
+            <span className="sm:hidden">โทร</span>
+          </button>
+
+          {/* Character Profile Modal Trigger */}
+          <button
+            onClick={onOpenProfile}
+            className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors border border-gray-100"
+            title="ข้อมูลโปรไฟล์ & กฎบทสนทนา"
+            aria-label="Profile Info"
+          >
+            <Info className="w-4 h-4" />
+          </button>
+
+          {/* Reset/Clear Chat button */}
+          {messageCount > 1 && (
+            <button
+              onClick={onClearHistory}
+              className="w-8 h-8 rounded-full bg-gray-50 hover:bg-rose-50 text-gray-400 hover:text-rose-600 flex items-center justify-center transition-colors border border-gray-100"
+              title="เริ่มวันใหม่ / ล้างแชท"
+              aria-label="Clear chat"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+};
