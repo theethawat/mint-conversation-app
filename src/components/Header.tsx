@@ -1,6 +1,6 @@
-import React from 'react';
-import { Phone, Info, Trash2, Sparkles, MapPin, Heart } from 'lucide-react';
-import { MINT_PROFILE } from '../characterData';
+import React from "react";
+import { Phone, Info, Trash2, Sparkles, MapPin, Heart } from "lucide-react";
+import { MINT_PROFILE } from "../characterData";
 
 interface HeaderProps {
   onStartVoiceCall: () => void;
@@ -29,7 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="relative">
             <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-tr from-[#A8E6CF] to-[#DCEDC1] p-0.5 shadow-inner flex items-center justify-center overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80"
+                src={MINT_PROFILE.profileImageUrl}
                 alt="มิ้นท์ (Mint)"
                 className="w-full h-full object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
                 referrerPolicy="no-referrer"
@@ -42,7 +42,10 @@ export const Header: React.FC<HeaderProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-gray-800 text-base sm:text-lg leading-tight">
-                {MINT_PROFILE.nameThai} <span className="text-gray-400 font-normal text-sm">({MINT_PROFILE.name})</span>
+                {MINT_PROFILE.nameThai}{" "}
+                <span className="text-gray-400 font-normal text-sm">
+                  ({MINT_PROFILE.name})
+                </span>
               </h1>
               <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#A8E6CF]/30 text-emerald-800 border border-[#A8E6CF]/50">
                 เพื่อนสนิท

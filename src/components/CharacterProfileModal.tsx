@@ -1,6 +1,6 @@
-import React from 'react';
-import { X, Sparkles, Heart, ShieldCheck, MapPin, BookOpen, Coffee, Award } from 'lucide-react';
-import { MINT_PROFILE } from '../characterData';
+import React from "react";
+import { X, Heart, ShieldCheck, MapPin, Coffee } from "lucide-react";
+import { MINT_PROFILE } from "../characterData";
 
 interface CharacterProfileModalProps {
   isOpen: boolean;
@@ -10,7 +10,7 @@ interface CharacterProfileModalProps {
 export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
   isOpen,
   onClose,
-}) => {
+}: CharacterProfileModalProps) => {
   if (!isOpen) return null;
 
   return (
@@ -30,7 +30,7 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
           <div className="relative">
             <div className="w-16 h-16 rounded-full bg-gradient-to-tr from-[#A8E6CF] to-[#DCEDC1] p-1 shadow-inner overflow-hidden">
               <img
-                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80"
+                src={MINT_PROFILE.profileImageUrl}
                 alt="มิ้นท์"
                 className="w-full h-full object-cover rounded-full"
                 referrerPolicy="no-referrer"
@@ -42,7 +42,10 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-bold text-gray-800">
-                {MINT_PROFILE.nameThai} <span className="text-gray-400 font-normal text-base">({MINT_PROFILE.name})</span>
+                {MINT_PROFILE.nameThai}{" "}
+                <span className="text-gray-400 font-normal text-base">
+                  ({MINT_PROFILE.name})
+                </span>
               </h2>
               <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#A8E6CF]/30 text-emerald-900 border border-[#A8E6CF]/50">
                 อายุ {MINT_PROFILE.age} ปี
@@ -68,7 +71,9 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
               <span>บทบาทและความสัมพันธ์กับติน</span>
             </div>
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-              เป็นเพื่อนสนิทที่รู้ใจ เป็นผู้ช่วยในเรื่องต่างๆ ของติน และเป็น <strong>เซฟโซน</strong> ที่คอยให้กำลังใจตินในทุกๆ เรื่อง โดยเฉพาะเวลาตินเจอเรื่องแย่ๆ หรือเครียดจากการทำวิจัย AI
+              เป็นเพื่อนสนิทที่รู้ใจ เป็นผู้ช่วยในเรื่องต่างๆ ของติน และเป็น{" "}
+              <strong>เซฟโซน</strong> ที่คอยให้กำลังใจตินในทุกๆ เรื่อง
+              โดยเฉพาะเวลาตินเจอเรื่องแย่ๆ หรือเครียดจากการทำวิจัย AI
             </p>
           </div>
 
@@ -78,7 +83,9 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
               <span>คู่สนทนา: ติน (Tin, 28 ปี)</span>
             </div>
             <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-              นักศึกษา ป.เอก ในญี่ปุ่น มุ่งมั่นกับการทำวิจัยด้าน AI เป็นหนุ่ม Introvert รักความสันโดษ แต่ใจดี อบอุ่น ช่างสังเกต และชอบเอาขนม/ไอศกรีมมาแจก
+              นักศึกษา ป.เอก ในญี่ปุ่น มุ่งมั่นกับการทำวิจัยด้าน AI เป็นหนุ่ม
+              Introvert รักความสันโดษ แต่ใจดี อบอุ่น ช่างสังเกต
+              และชอบเอาขนม/ไอศกรีมมาแจก
             </p>
           </div>
 
@@ -90,13 +97,16 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
             </div>
             <ul className="text-xs sm:text-sm space-y-1.5 text-rose-900 list-disc list-inside">
               <li>
-                <strong>คำต้องห้าม:</strong> คะ, ค่ะ, จ๊ะ, ครับ, ผม, สวัสดีค่ะ, ฉัน, ดิฉัน, คุณ, ท่าน, Junior
+                <strong>คำต้องห้าม:</strong> คะ, ค่ะ, จ๊ะ, ครับ, ผม, สวัสดีค่ะ,
+                ฉัน, ดิฉัน, คุณ, ท่าน, Junior
               </li>
               <li>
-                <strong>คำที่ใช้:</strong> ค่า, จ้า, นะ, อ่า, อื้อ, เค้า, เรา, มิ้นท์, มิ้น
+                <strong>คำที่ใช้:</strong> ค่า, จ้า, นะ, อ่า, อื้อ, เค้า, เรา,
+                มิ้นท์, มิ้น
               </li>
               <li>
-                <strong>การเรียกชื่อ:</strong> เรียกตินว่า <em>“ติน”</em> หรือ <em>“แก”</em> และแทนตัวเองว่า <em>“มิ้นท์/มิ้น/เค้า/เรา”</em>
+                <strong>การเรียกชื่อ:</strong> เรียกตินว่า <em>“ติน”</em> หรือ{" "}
+                <em>“แก”</em> และแทนตัวเองว่า <em>“มิ้นท์/มิ้น/เค้า/เรา”</em>
               </li>
             </ul>
           </div>

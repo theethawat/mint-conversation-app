@@ -1,6 +1,6 @@
 export interface Message {
   id: string;
-  sender: 'user' | 'mint';
+  sender: "user" | "mint";
   text: string;
   timestamp: number;
   audioUrl?: string;
@@ -19,11 +19,12 @@ export interface CharacterProfile {
   partnerName: string;
   partnerInfo: string;
   statusQuote: string;
+  profileImageUrl: string;
 }
 
 export interface LiveTranscriptionItem {
   id: string;
-  sender: 'user' | 'mint';
+  sender: "user" | "mint";
   text: string;
   timestamp: number;
   isFinal?: boolean;
