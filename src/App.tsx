@@ -5,13 +5,40 @@ import { ChatInput } from './components/ChatInput';
 import { QuickTopics } from './components/QuickTopics';
 import { CharacterProfileModal } from './components/CharacterProfileModal';
 import { LiveVoiceCallModal } from './components/LiveVoiceCallModal';
-import { Message } from './types';
-import { INITIAL_GREETING_FALLBACK } from './characterData';
+import { VoicePresetSelectorModal } from './components/VoicePresetSelectorModal';
+import { PasscodeLockScreen } from './components/PasscodeLockScreen';
+import { ChangePasscodeModal } from './components/ChangePasscodeModal';
+import { Message, VoicePreset } from './types';
+import { INITIAL_GREETING_FALLBACK, VOICE_PRESETS } from './characterData';
 import { Sparkles, Heart } from 'lucide-react';
 
 const LOCAL_STORAGE_KEY = 'mint_chat_messages_v1';
+const AUTH_STORAGE_KEY = 'mint_app_authenticated';
+const VOICE_PRESET_STORAGE_KEY = 'mint_voice_preset_id';
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      const localAuth = localStorage.getItem(AUTH_STORAGE_KEY);
+      const sessionAuth = sessionStorage.getItem(AUTH_STORAGE_KEY);
+      return localAuth === 'true' || sessionAuth === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [selectedVoicePresetId, setSelectedVoicePresetId] = useState<string>(() => {
+    try {
+      const savedPreset = localStorage.getItem(VOICE_PRESET_STORAGE_KEY);
+      if (savedPreset && VOICE_PRESETS.some((p) => p.id === savedPreset)) {
+        return savedPreset;
+      }
+    } catch (e) {
+      console.error('Failed to parse voice preset', e);
+    }
+    return 'soft-mint';
+  });
+
   const [messages, setMessages] = useState<Message[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -34,11 +61,63 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isLiveCallOpen, setIsLiveCallOpen] = useState(false);
+  const [isVoiceSettingsOpen, setIsVoiceSettingsOpen] = useState(false);
+  const [isChangePasscodeOpen, setIsChangePasscodeOpen] = useState(false);
   const [isPlayingTTS, setIsPlayingTTS] = useState(false);
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // Persist selected voice preset
+  const handleSelectVoicePreset = (presetId: string) => {
+    setSelectedVoicePresetId(presetId);
+    try {
+      localStorage.setItem(VOICE_PRESET_STORAGE_KEY, presetId);
+    } catch (e) {
+      console.error('Error saving voice preset', e);
+    }
+  };
+
+  // Preview voice preset
+  const handlePreviewVoicePreset = async (preset: VoicePreset) => {
+    try {
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
+      const res = await fetch('/api/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: 'ตินคุง วันนี้เป็นยังไงบ้าง มิ้นท์แวะมาทักทายน้า',
+          preset: preset.id,
+        }),
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.audioUrl) {
+        const audio = new Audio(data.audioUrl);
+        audioRef.current = audio;
+        audio.play().catch(console.error);
+      }
+    } catch (e) {
+      console.error('Failed to preview voice', e);
+    }
+  };
+
+  // Handle locking application
+  const handleLockApp = () => {
+    try {
+      localStorage.removeItem(AUTH_STORAGE_KEY);
+      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+    } catch (e) {
+      console.error('Error removing auth key', e);
+    }
+    setIsAuthenticated(false);
+    setIsProfileOpen(false);
+    setIsLiveCallOpen(false);
+    setIsVoiceSettingsOpen(false);
+  };
 
   // Persist messages to localStorage
   useEffect(() => {
@@ -55,8 +134,10 @@ export default function App() {
   };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isLoading]);
+    if (isAuthenticated) {
+      scrollToBottom();
+    }
+  }, [messages, isLoading, isAuthenticated]);
 
   // Handle TTS audio playback
   const handlePlayTTS = async (messageId: string, text: string) => {
@@ -80,7 +161,7 @@ export default function App() {
         const res = await fetch('/api/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({ text, preset: selectedVoicePresetId }),
         });
 
         if (!res.ok) {
@@ -234,15 +315,26 @@ export default function App() {
     }
   };
 
+  // If not authenticated, display the stylish passcode security lock screen
+  if (!isAuthenticated) {
+    return <PasscodeLockScreen onAuthenticated={() => setIsAuthenticated(true)} />;
+  }
+
+  const activePreset =
+    VOICE_PRESETS.find((p) => p.id === selectedVoicePresetId) || VOICE_PRESETS[0];
+
   return (
-    <div className="flex items-center justify-center min-h-[100dvh] bg-[#F0F2F5] text-gray-800 font-sans sm:p-4">
+    <div className="flex flex-col items-center justify-center min-h-[100dvh] bg-[#F0F2F5] text-gray-800 font-sans p-0 sm:p-4">
       {/* Sleek App Container */}
       <div className="w-full sm:max-w-xl md:max-w-2xl h-[100dvh] sm:h-[92vh] sm:max-h-[920px] bg-white sm:rounded-[36px] sm:shadow-[0_20px_50px_rgba(0,0,0,0.08)] sm:border sm:border-gray-200/70 overflow-hidden flex flex-col relative">
         {/* Top Header */}
         <Header
           onStartVoiceCall={() => setIsLiveCallOpen(true)}
           onOpenProfile={() => setIsProfileOpen(true)}
+          onOpenVoiceSettings={() => setIsVoiceSettingsOpen(true)}
           onClearHistory={handleClearHistory}
+          onLockApp={handleLockApp}
+          selectedVoicePresetId={selectedVoicePresetId}
           messageCount={messages.length}
         />
 
@@ -250,14 +342,23 @@ export default function App() {
         <main className="flex-1 overflow-y-auto px-4 py-4 sm:px-5 custom-scrollbar flex flex-col justify-between bg-[#FAFBFF]">
           <div className="max-w-2xl mx-auto w-full">
             {/* Welcome Banner Card */}
-            <div className="mb-5 p-3.5 rounded-2xl bg-white border border-gray-100 shadow-2xs text-center">
+            <div className="mb-4 p-3.5 rounded-2xl bg-white border border-gray-100 shadow-2xs text-center">
               <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-gray-800 mb-0.5">
-                <span role="img" aria-label="leaf">🍃</span>
-                <span>ห้องแชทของติน & มิ้นท์ (Fukuoka)</span>
+                <span>🍃</span>
+                <span>ห้องแชทของติน (Miyazaki) & มิ้นท์ (Fukuoka)</span>
               </div>
-              <p className="text-xs text-gray-500 max-w-md mx-auto">
-                มีเรื่องเครียดจากงานวิจัย AI หรืออยากเล่าอะไร ทักมิ้นท์ได้ตลอดเลยนะแก 🍦✨
+              <p className="text-xs text-gray-500 max-w-md mx-auto mb-2">
+                มีเรื่องชีวิตประจำวัน เรื่องกิน หรืออยากเล่าอะไร ทักมิ้นท์ได้ตลอดเลยน้า 🍦✨
               </p>
+              <div className="flex items-center justify-center gap-2">
+                <button
+                  onClick={() => setIsVoiceSettingsOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <Sparkles className="w-3 h-3 text-rose-500" />
+                  <span>เสียงมิ้นท์: {activePreset.nameThai}</span>
+                </button>
+              </div>
             </div>
 
             {/* Messages List */}
@@ -302,19 +403,48 @@ export default function App() {
 
         {/* Bottom Chat Input */}
         <ChatInput onSendMessage={handleSendMessage} isLoading={isLoading} />
+
+        {/* Bottom Line Credit */}
+        <div className="w-full py-1.5 px-4 bg-gray-50/90 border-t border-gray-100 text-center select-none">
+          <p className="text-[11px] text-gray-400 font-medium tracking-wide">
+            This app was made using <span className="text-gray-600 font-semibold">Gemini</span> and <span className="text-gray-600 font-semibold">Google AI Studio</span>
+          </p>
+        </div>
       </div>
 
       {/* Profile & Lore Modal */}
       <CharacterProfileModal
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
+        selectedVoicePresetId={selectedVoicePresetId}
+        onOpenVoiceSettings={() => setIsVoiceSettingsOpen(true)}
+        onChangePasscode={() => setIsChangePasscodeOpen(true)}
+        onLockApp={handleLockApp}
+      />
+
+      {/* Voice Tone Selector Modal */}
+      <VoicePresetSelectorModal
+        isOpen={isVoiceSettingsOpen}
+        onClose={() => setIsVoiceSettingsOpen(false)}
+        selectedPresetId={selectedVoicePresetId}
+        onSelectPreset={handleSelectVoicePreset}
+        onPreviewVoice={handlePreviewVoicePreset}
+      />
+
+      {/* Change Passcode Modal */}
+      <ChangePasscodeModal
+        isOpen={isChangePasscodeOpen}
+        onClose={() => setIsChangePasscodeOpen(false)}
       />
 
       {/* Live Voice Call Modal */}
       <LiveVoiceCallModal
         isOpen={isLiveCallOpen}
         onClose={() => setIsLiveCallOpen(false)}
+        selectedVoicePresetId={selectedVoicePresetId}
+        onSelectVoicePreset={handleSelectVoicePreset}
       />
     </div>
   );
 }
+

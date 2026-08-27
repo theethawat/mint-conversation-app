@@ -8,22 +8,28 @@ import {
   MessageSquare,
   Loader2,
   Heart,
+  ChevronDown,
 } from "lucide-react";
-import { MINT_PROFILE } from "../characterData";
+import { MINT_PROFILE, VOICE_PRESETS } from "../characterData";
 import {
   float32To16BitPCMBase64,
   AudioStreamPlayer,
 } from "../utils/audioUtils";
 import { LiveTranscriptionItem } from "../types";
+import { VoicePresetSelectorModal } from "./VoicePresetSelectorModal";
 
 interface LiveVoiceCallModalProps {
   isOpen: boolean;
   onClose: () => void;
+  selectedVoicePresetId: string;
+  onSelectVoicePreset: (presetId: string) => void;
 }
 
 export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
   isOpen,
   onClose,
+  selectedVoicePresetId,
+  onSelectVoicePreset,
 }) => {
   const [callStatus, setCallStatus] = useState<
     "connecting" | "connected" | "error" | "ended"
@@ -35,6 +41,7 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
   const [transcriptions, setTranscriptions] = useState<LiveTranscriptionItem[]>(
     [],
   );
+  const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
 
   const wsRef = useRef<WebSocket | null>(null);
   const inputAudioCtxRef = useRef<AudioContext | null>(null);
@@ -42,6 +49,10 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
   const processorRef = useRef<ScriptProcessorNode | null>(null);
   const playerRef = useRef<AudioStreamPlayer | null>(null);
   const isMutedRef = useRef(false);
+
+  const activePreset =
+    VOICE_PRESETS.find((p) => p.id === selectedVoicePresetId) ||
+    VOICE_PRESETS[0];
 
   // Keep isMutedRef in sync
   useEffect(() => {
@@ -74,7 +85,7 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
     });
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${protocol}//${window.location.host}/live`;
+    const wsUrl = `${protocol}//${window.location.host}/live?preset=${encodeURIComponent(selectedVoicePresetId)}`;
     const ws = new WebSocket(wsUrl);
     wsRef.current = ws;
 
@@ -157,7 +168,7 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
       cleanupAudio();
       ws.close();
     };
-  }, [isOpen]);
+  }, [isOpen, selectedVoicePresetId]);
 
   const startMicCapture = async () => {
     try {
@@ -248,17 +259,31 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-[#121417] text-white p-6 sm:p-8 animate-in fade-in duration-200 select-none">
       {/* Top Header */}
-      <div className="w-full max-w-md flex items-center justify-between">
+      <div className="w-full max-w-md flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#A8E6CF] animate-ping"></span>
           <span className="text-xs tracking-wider uppercase font-semibold text-[#A8E6CF]">
-            Gemini Live Voice Call
+            Gemini Live Voice
           </span>
         </div>
-        <div className="text-xs font-mono bg-white/10 px-3 py-1 rounded-full text-gray-300 backdrop-blur-xs">
-          {callStatus === "connected"
-            ? formatDuration(callDuration)
-            : "กำลังเชื่อมต่อ..."}
+
+        <div className="flex items-center gap-2">
+          {/* Change Preset Button during call */}
+          <button
+            onClick={() => setIsPresetModalOpen(true)}
+            className="flex items-center gap-1 text-[11px] bg-white/10 hover:bg-white/20 text-rose-200 border border-rose-300/30 px-2.5 py-1 rounded-full backdrop-blur-xs transition-colors cursor-pointer"
+            title="เปลี่ยนโทนเสียง"
+          >
+            <span>{activePreset.icon}</span>
+            <span className="hidden xs:inline font-medium">{activePreset.name}</span>
+            <ChevronDown className="w-3 h-3 text-gray-400" />
+          </button>
+
+          <div className="text-xs font-mono bg-white/10 px-2.5 py-1 rounded-full text-gray-300 backdrop-blur-xs">
+            {callStatus === "connected"
+              ? formatDuration(callDuration)
+              : "กำลังเชื่อมต่อ..."}
+          </div>
         </div>
       </div>
 
@@ -285,6 +310,10 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
             <img
               src={MINT_PROFILE.profileImageUrl}
               alt="มิ้นท์ (Mint)"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src =
+                  "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80";
+              }}
               className="w-full h-full object-cover rounded-full"
               referrerPolicy="no-referrer"
             />
@@ -370,6 +399,17 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
           <PhoneOff className="w-6.5 h-6.5 fill-current" />
         </button>
       </div>
+
+      {/* In-call Voice Preset Selection Modal */}
+      <VoicePresetSelectorModal
+        isOpen={isPresetModalOpen}
+        onClose={() => setIsPresetModalOpen(false)}
+        selectedPresetId={selectedVoicePresetId}
+        onSelectPreset={(presetId) => {
+          onSelectVoicePreset(presetId);
+          setIsPresetModalOpen(false);
+        }}
+      />
     </div>
   );
 };

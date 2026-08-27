@@ -55,16 +55,54 @@ function pcmToWav(
   return Buffer.concat([header, pcmData]);
 }
 
-function buildSweetMintTtsPrompt(text: string): string {
-  return [
-    "You are Mint, a very cute, clingy, sweet, and affectionate Thai girlfriend-like voice assistant.",
-    "Speak in a soft, bubbly, adorable, youthful, and warm tone.",
-    "Use natural spoken Thai with a gentle, intimate, cute-best-friend vibe.",
-    "Sound clear, smooth, playful, and lovingly attentive, like a girlfriend who is a little clingy but adorable.",
-    "Avoid robotic, stiff, cold, or overly formal speech.",
-    text,
-  ].join(" ");
+function cleanTextForTts(text: string): string {
+  if (!text) return "";
+  // Strip emojis, markdown symbols, and extra whitespace to keep Thai TTS pronunciation natural and clean
+  return text
+    .replace(
+      /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1F900}-\u{1F9FF}\u{1F018}-\u{1F270}\u{2388}\u{2B05}\u{2B06}\u{2B07}\u{2B1B}\u{2B1C}\u{2B50}\u{2B55}\u{200D}\u{FE0F}]/gu,
+      "",
+    )
+    .replace(/[*_#`~[\]()]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
+
+function getVoicePresetConfig(presetId?: string) {
+  switch (presetId) {
+    case "cozy-safezone":
+      return {
+        voiceName: "Zephyr",
+        ttsDirective: "Say softly, calmly, and soothingly: ",
+        liveInstruction:
+          "\n\n[VOICE STYLE - COZY SAFE ZONE]: You are on a phone call with your best friend Tin. Speak in a gentle, warm, peaceful, and soothing tone in natural conversational Thai. Act as an unburdening, comforting safe space for Tin.",
+      };
+    case "playful-bestie":
+      return {
+        voiceName: "Leda",
+        ttsDirective: "Say cheerfully, playfully, and brightly: ",
+        liveInstruction:
+          "\n\n[VOICE STYLE - PLAYFUL BESTIE]: You are on a phone call with your best friend Tin. Speak in a lively, cheerful, friendly, and bright tone full of smiles and positive energy in natural conversational Thai.",
+      };
+    case "natural-mint":
+      return {
+        voiceName: "Kore",
+        ttsDirective: "Say naturally, clearly, and warmly: ",
+        liveInstruction:
+          "\n\n[VOICE STYLE - NATURAL MINT]: You are on a phone call with your best friend Tin. Speak in a natural, friendly, clear, and relaxed conversational Thai tone like close friends chatting easily.",
+      };
+    case "soft-mint":
+    default:
+      return {
+        voiceName: "Aoede",
+        ttsDirective: "Say in a soft, sweet, gentle voice: ",
+        liveInstruction:
+          "\n\n[VOICE STYLE - SOFT & SWEET MINT]: You are on a phone call with your best friend Tin. Speak in a soft, gentle, sweet, cute, and natural conversational Thai tone. Keep your voice pleasant, caring, and soothing like a close female best friend.",
+      };
+  }
+}
+
+let runtimePasscode: string = process.env.APP_PASSCODE || "tin2026";
 
 async function startServer() {
   const app = express();
@@ -72,6 +110,35 @@ async function startServer() {
   const PORT = 3000;
 
   app.use(express.json({ limit: "10mb" }));
+
+  // Auth / Passcode endpoints
+  app.post("/api/verify-passcode", (req, res) => {
+    const { passcode } = req.body;
+    const currentPass = runtimePasscode || process.env.APP_PASSCODE || "tin2026";
+    if (typeof passcode === "string" && passcode.trim() === currentPass.trim()) {
+      res.json({ success: true, message: "Passcode verified successfully." });
+    } else {
+      res.status(401).json({ success: false, message: "รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่อีกครั้ง" });
+    }
+  });
+
+  app.post("/api/change-passcode", (req, res) => {
+    const { currentPasscode, newPasscode } = req.body;
+    const currentPass = runtimePasscode || process.env.APP_PASSCODE || "tin2026";
+    
+    if (typeof currentPasscode !== "string" || currentPasscode.trim() !== currentPass.trim()) {
+      res.status(401).json({ success: false, message: "รหัสผ่านเดิมไม่ถูกต้อง" });
+      return;
+    }
+
+    if (!newPasscode || typeof newPasscode !== "string" || newPasscode.trim().length < 4) {
+      res.status(400).json({ success: false, message: "รหัสผ่านใหม่ต้องมีความยาวอย่างน้อย 4 ตัวอักษร" });
+      return;
+    }
+
+    runtimePasscode = newPasscode.trim();
+    res.json({ success: true, message: "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว" });
+  });
 
   // Chat endpoint
   app.post("/api/chat", async (req, res) => {
@@ -131,13 +198,22 @@ async function startServer() {
   // TTS endpoint for Mint's voice playback
   app.post("/api/tts", async (req, res) => {
     try {
-      const { text } = req.body;
+      const { text, preset } = req.body;
       if (!text) {
         res.status(400).json({ error: "Text is required for TTS" });
         return;
       }
 
+      const cleanText = cleanTextForTts(text);
+      if (!cleanText) {
+        res.status(400).json({ error: "No speakable text found" });
+        return;
+      }
+
       const ai = getGeminiClient();
+      const presetConfig = getVoicePresetConfig(preset);
+
+      const promptText = `${presetConfig.ttsDirective}${cleanText}`;
 
       const response = await ai.models.generateContent({
         model: "gemini-3.1-flash-tts-preview",
@@ -145,18 +221,16 @@ async function startServer() {
           {
             parts: [
               {
-                text: buildSweetMintTtsPrompt(text),
+                text: promptText,
               },
             ],
           },
         ],
-
         config: {
           responseModalities: [Modality.AUDIO],
           speechConfig: {
-            languageCode: "th-TH",
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: "Zephyr" },
+              prebuiltVoiceConfig: { voiceName: presetConfig.voiceName },
             },
           },
         },
@@ -190,7 +264,7 @@ async function startServer() {
       const response = await ai.models.generateContent({
         model: "gemini-3.7-flash",
         contents:
-          "ทักทายตินในฐานะมิ้นท์เป็นครั้งแรกของวัน โดยใช้กฎและบุคลิกภาพตามคำสั่งอย่างเคร่งครัด",
+          "ทักทายตินในฐานะมิ้นท์ เพื่อนสนิทที่น่ารัก อ่อนหวาน เป็นกันเอง โดยชวนคุยเรื่องชีวิตประจำวัน อากาศที่มิยาซากิ ความเป็นอยู่ หรือชวนกินขนม/ไอติมด้วยความเป็นเพื่อนที่อบอุ่นและจริงใจ ตามกฎและบุคลิกภาพอย่างเคร่งครัด",
         config: {
           systemInstruction: MINT_SYSTEM_INSTRUCTION,
           temperature: 0.9,
@@ -207,22 +281,29 @@ async function startServer() {
   const wss = new WebSocketServer({ noServer: true });
 
   server.on("upgrade", (request, socket, head) => {
-    const { pathname } = new URL(
+    const parsedUrl = new URL(
       request.url || "",
       `http://${request.headers.host}`,
     );
-    if (pathname === "/live") {
+    if (parsedUrl.pathname === "/live") {
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit("connection", ws, request);
       });
     }
   });
 
-  wss.on("connection", async (clientWs: WebSocket) => {
+  wss.on("connection", async (clientWs: WebSocket, request: http.IncomingMessage) => {
     console.log("Client connected to Live Voice WebSocket");
     let session: any = null;
 
     try {
+      const parsedUrl = new URL(
+        request.url || "",
+        `http://${request.headers.host || "localhost"}`,
+      );
+      const presetId = parsedUrl.searchParams.get("preset") || "soft-mint";
+      const presetConfig = getVoicePresetConfig(presetId);
+
       const ai = getGeminiClient();
 
       session = await ai.live.connect({
@@ -232,12 +313,12 @@ async function startServer() {
           speechConfig: {
             languageCode: "th-TH",
             voiceConfig: {
-              prebuiltVoiceConfig: { voiceName: "Zephyr" },
+              prebuiltVoiceConfig: { voiceName: presetConfig.voiceName },
             },
           },
           systemInstruction:
             MINT_SYSTEM_INSTRUCTION +
-            "\n\n[VOICE INTERACTION INSTRUCTION]: You are on a live voice phone call with Tin. Speak naturally, warmly, cheerfully, and very softly in fluent spoken Thai. Keep turns concise, cozy, affectionate, cute, and clingy in a lovable girlfriend-like way, with a sweet and youthful tone that feels intimate without becoming too intense. Strictly follow all tone and pronoun rules.",
+            presetConfig.liveInstruction,
           outputAudioTranscription: {},
           inputAudioTranscription: {},
         },

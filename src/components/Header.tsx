@@ -1,20 +1,29 @@
 import React from "react";
-import { Phone, Info, Trash2, Sparkles, MapPin, Heart } from "lucide-react";
-import { MINT_PROFILE } from "../characterData";
+import { Phone, Info, Trash2, MapPin, Lock, Sparkles, Volume2 } from "lucide-react";
+import { MINT_PROFILE, VOICE_PRESETS } from "../characterData";
 
 interface HeaderProps {
   onStartVoiceCall: () => void;
   onOpenProfile: () => void;
+  onOpenVoiceSettings: () => void;
   onClearHistory: () => void;
+  onLockApp: () => void;
+  selectedVoicePresetId: string;
   messageCount: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onStartVoiceCall,
   onOpenProfile,
+  onOpenVoiceSettings,
   onClearHistory,
+  onLockApp,
+  selectedVoicePresetId,
   messageCount,
 }) => {
+  const currentPreset =
+    VOICE_PRESETS.find((p) => p.id === selectedVoicePresetId) || VOICE_PRESETS[0];
+
   return (
     <header className="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-100 px-4 py-3.5 sm:px-6">
       <div className="max-w-2xl mx-auto flex items-center justify-between gap-3">
@@ -31,6 +40,10 @@ export const Header: React.FC<HeaderProps> = ({
               <img
                 src={MINT_PROFILE.profileImageUrl}
                 alt="มิ้นท์ (Mint)"
+                onError={(e) => {
+                  (e.target as HTMLImageElement).src =
+                    "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=256&q=80";
+                }}
                 className="w-full h-full object-cover rounded-full group-hover:scale-105 transition-transform duration-300"
                 referrerPolicy="no-referrer"
               />
@@ -53,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <div className="flex items-center gap-1.5 text-xs text-gray-400 font-medium tracking-wide mt-0.5">
               <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block"></span>
-              <span className="uppercase text-[11px]">กำลังใช้งาน</span>
+              <span className="uppercase text-[11px]">ออนไลน์</span>
               <span className="text-gray-300">•</span>
               <span className="text-gray-500 font-normal flex items-center gap-1">
                 <MapPin className="w-3 h-3 text-rose-400 inline" />
@@ -64,12 +77,22 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Voice Tone Selector Button */}
+          <button
+            onClick={onOpenVoiceSettings}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold border border-rose-200 shadow-2xs transition-colors cursor-pointer"
+            title={`เปลี่ยนโทนเสียงของมิ้นท์ (ปัจจุบัน: ${currentPreset.nameThai})`}
+          >
+            <span>{currentPreset.icon}</span>
+            <span className="hidden md:inline">{currentPreset.name}</span>
+          </button>
+
           {/* Voice Call Button */}
           <button
             onClick={onStartVoiceCall}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#A8E6CF] to-[#c2f2dc] text-gray-800 text-xs sm:text-sm font-semibold shadow-2xs hover:shadow-xs hover:from-[#97dfc4] hover:to-[#b1eccf] active:scale-95 transition-all border border-[#94dbbe]/40"
-            title="โทรคุยสดกับมิ้นท์ (Live Voice API)"
+            className="flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 rounded-full bg-gradient-to-r from-[#A8E6CF] to-[#c2f2dc] text-gray-800 text-xs sm:text-sm font-semibold shadow-2xs hover:shadow-xs hover:from-[#97dfc4] hover:to-[#b1eccf] active:scale-95 transition-all border border-[#94dbbe]/40 cursor-pointer"
+            title="โทรคุยสดกับมิ้นท์ (Gemini Live Audio)"
           >
             <Phone className="w-3.5 h-3.5 fill-slate-800" />
             <span className="hidden sm:inline">โทรคุยสด</span>
@@ -79,18 +102,28 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Character Profile Modal Trigger */}
           <button
             onClick={onOpenProfile}
-            className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors border border-gray-100"
+            className="w-8 h-8 rounded-full bg-gray-50 hover:bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center transition-colors border border-gray-100 cursor-pointer"
             title="ข้อมูลโปรไฟล์ & กฎบทสนทนา"
             aria-label="Profile Info"
           >
             <Info className="w-4 h-4" />
           </button>
 
+          {/* Lock App Button */}
+          <button
+            onClick={onLockApp}
+            className="w-8 h-8 rounded-full bg-gray-50 hover:bg-amber-50 text-gray-400 hover:text-amber-700 flex items-center justify-center transition-colors border border-gray-100 cursor-pointer"
+            title="ล็อคหน้าจอ (Passcode Lock)"
+            aria-label="Lock App"
+          >
+            <Lock className="w-3.5 h-3.5" />
+          </button>
+
           {/* Reset/Clear Chat button */}
           {messageCount > 1 && (
             <button
               onClick={onClearHistory}
-              className="w-8 h-8 rounded-full bg-gray-50 hover:bg-rose-50 text-gray-400 hover:text-rose-600 flex items-center justify-center transition-colors border border-gray-100"
+              className="w-8 h-8 rounded-full bg-gray-50 hover:bg-rose-50 text-gray-400 hover:text-rose-600 flex items-center justify-center transition-colors border border-gray-100 cursor-pointer"
               title="เริ่มวันใหม่ / ล้างแชท"
               aria-label="Clear chat"
             >
@@ -102,3 +135,4 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+
