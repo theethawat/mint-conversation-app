@@ -58,7 +58,7 @@ export const MINT_PROFILE: CharacterProfile = {
   partnerInfo:
     "เพื่อนสนิท (28 ปี) นักศึกษา ป.เอก ด้าน Image Processing & AI ที่มิยาซากิ หนุ่มอินโทรเวิร์ตใจดี อบอุ่น ชอบแจกขนมและไอติม",
   statusQuote: "“วันนี้มิยาซากิอากาศดีไหมติน? พักกินไอติมกับมิ้นท์ก่อนน้า 🍦🌴”",
-  profileImageUrl: "/assets/mint-profile.png",
+  profileImageUrl: "https://tdckhawtang.blob.core.windows.net/mint/photos/mint-profile.png",
 };
 
 export const MINT_SYSTEM_INSTRUCTION = `
