@@ -1,25 +1,29 @@
 import React from "react";
-import { Phone, Info, Trash2, MapPin, Lock, Sparkles, Volume2 } from "lucide-react";
+import { Phone, Info, Trash2, MapPin, Lock, Sparkles, Volume2, Brain } from "lucide-react";
 import { MINT_PROFILE, VOICE_PRESETS } from "../characterData";
 
 interface HeaderProps {
   onStartVoiceCall: () => void;
   onOpenProfile: () => void;
   onOpenVoiceSettings: () => void;
+  onOpenMemories: () => void;
   onClearHistory: () => void;
   onLockApp: () => void;
   selectedVoicePresetId: string;
   messageCount: number;
+  memoryCount?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   onStartVoiceCall,
   onOpenProfile,
   onOpenVoiceSettings,
+  onOpenMemories,
   onClearHistory,
   onLockApp,
   selectedVoicePresetId,
   messageCount,
+  memoryCount = 0,
 }) => {
   const currentPreset =
     VOICE_PRESETS.find((p) => p.id === selectedVoicePresetId) || VOICE_PRESETS[0];
@@ -97,6 +101,22 @@ export const Header: React.FC<HeaderProps> = ({
             <Phone className="w-3.5 h-3.5 fill-slate-800" />
             <span className="hidden sm:inline">โทรคุยสด</span>
             <span className="sm:hidden">โทร</span>
+          </button>
+
+          {/* Memory Notebook Button */}
+          <button
+            onClick={onOpenMemories}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold border border-emerald-200 shadow-2xs transition-all active:scale-95 cursor-pointer relative"
+            title={`สมุดบันทึกความทรงจำของมิ้นท์ (${memoryCount} เรื่อง)`}
+            aria-label="Mint's Memories"
+          >
+            <Brain className="w-3.5 h-3.5 text-emerald-700" />
+            <span className="hidden sm:inline">ความทรงจำ</span>
+            {memoryCount > 0 && (
+              <span className="w-4 h-4 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center -ml-0.5">
+                {memoryCount}
+              </span>
+            )}
           </button>
 
           {/* Character Profile Modal Trigger */}

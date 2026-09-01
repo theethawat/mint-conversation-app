@@ -26,11 +26,17 @@ A personalized, real-time AI conversation and live voice calling web application
 4. **Text-to-Speech (TTS) Message Playback**:
    - Each message in chat can be played with sweet native Thai audio synthesized by Gemini Audio Modalities.
 
-5. **Passcode Protection & Privacy Lock**:
-   - Protects personal chats and voice logs from unauthorized access with a 4-digit PIN code screen.
+5. **AI Long-Term Memory & Conversation Extraction (สมุดบันทึกความทรงจำของมิ้นท์)**:
+   - **Persistent Storage**: Retains personal facts, ice cream preferences, PhD research milestones, and shared moments across server restarts and sessions.
+   - **Intelligent Gemini Extraction**: Automatically extracts high-signal facts and memories from both text chat conversations and Gemini Live voice calls.
+   - **Omni-channel Context Integration**: Seamlessly weaves remembered facts into text chat responses, Gemini Live phone calls, and personalized daily greetings.
+   - **Memory Notebook UI**: Allows Tin to search, filter by category (`ของโปรด`, `การเรียน/วิจัย`, `ชีวิตประจำวัน`, `มิตรภาพ`), pin, edit, delete, or manually record memories anytime.
+
+6. **Passcode Protection & Privacy Lock**:
+   - Protects personal chats, voice logs, and memories from unauthorized access with a 4-digit PIN code screen.
    - In-app passcode manager to change the security PIN anytime.
 
-6. **Mobile-First Sleek UI**:
+7. **Mobile-First Sleek UI**:
    - Tailored for seamless mobile and desktop experiences with modern pastel-accented interfaces, quick topic chips, and responsive smooth scrolling.
 
 ---

@@ -8,9 +8,10 @@ import { LiveVoiceCallModal } from './components/LiveVoiceCallModal';
 import { VoicePresetSelectorModal } from './components/VoicePresetSelectorModal';
 import { PasscodeLockScreen } from './components/PasscodeLockScreen';
 import { ChangePasscodeModal } from './components/ChangePasscodeModal';
+import { MemoryModal } from './components/MemoryModal';
 import { Message, VoicePreset } from './types';
 import { INITIAL_GREETING_FALLBACK, VOICE_PRESETS } from './characterData';
-import { Sparkles, Heart } from 'lucide-react';
+import { Sparkles, Heart, Brain } from 'lucide-react';
 
 const LOCAL_STORAGE_KEY = 'mint_chat_messages_v1';
 const AUTH_STORAGE_KEY = 'mint_app_authenticated';
@@ -63,11 +64,29 @@ export default function App() {
   const [isLiveCallOpen, setIsLiveCallOpen] = useState(false);
   const [isVoiceSettingsOpen, setIsVoiceSettingsOpen] = useState(false);
   const [isChangePasscodeOpen, setIsChangePasscodeOpen] = useState(false);
+  const [isMemoryModalOpen, setIsMemoryModalOpen] = useState(false);
+  const [memoryCount, setMemoryCount] = useState(0);
   const [isPlayingTTS, setIsPlayingTTS] = useState(false);
   const [currentlyPlayingId, setCurrentlyPlayingId] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const fetchMemoryCount = async () => {
+    try {
+      const res = await fetch('/api/memories');
+      if (res.ok) {
+        const data = await res.json();
+        setMemoryCount(data.memories?.length || 0);
+      }
+    } catch (e) {
+      console.error('Failed to fetch memory count', e);
+    }
+  };
+
+  useEffect(() => {
+    fetchMemoryCount();
+  }, [isAuthenticated]);
 
   // Persist selected voice preset
   const handleSelectVoicePreset = (presetId: string) => {
@@ -286,6 +305,10 @@ export default function App() {
       setMessages((prev) => [...prev, fallbackMessage]);
     } finally {
       setIsLoading(false);
+      // Refresh memory count after background extraction finishes
+      setTimeout(() => {
+        fetchMemoryCount();
+      }, 2500);
     }
   };
 
@@ -332,10 +355,12 @@ export default function App() {
           onStartVoiceCall={() => setIsLiveCallOpen(true)}
           onOpenProfile={() => setIsProfileOpen(true)}
           onOpenVoiceSettings={() => setIsVoiceSettingsOpen(true)}
+          onOpenMemories={() => setIsMemoryModalOpen(true)}
           onClearHistory={handleClearHistory}
           onLockApp={handleLockApp}
           selectedVoicePresetId={selectedVoicePresetId}
           messageCount={messages.length}
+          memoryCount={memoryCount}
         />
 
         {/* Main Chat Scroll Container */}
@@ -357,6 +382,13 @@ export default function App() {
                 >
                   <Sparkles className="w-3 h-3 text-rose-500" />
                   <span>เสียงมิ้นท์: {activePreset.nameThai}</span>
+                </button>
+                <button
+                  onClick={() => setIsMemoryModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/80 text-[11px] font-semibold transition-colors cursor-pointer"
+                >
+                  <Brain className="w-3 h-3 text-emerald-600" />
+                  <span>ความทรงจำ ({memoryCount})</span>
                 </button>
               </div>
             </div>
@@ -418,6 +450,7 @@ export default function App() {
         onClose={() => setIsProfileOpen(false)}
         selectedVoicePresetId={selectedVoicePresetId}
         onOpenVoiceSettings={() => setIsVoiceSettingsOpen(true)}
+        onOpenMemories={() => setIsMemoryModalOpen(true)}
         onChangePasscode={() => setIsChangePasscodeOpen(true)}
         onLockApp={handleLockApp}
       />
@@ -437,12 +470,21 @@ export default function App() {
         onClose={() => setIsChangePasscodeOpen(false)}
       />
 
+      {/* Mint's Memory Notebook Modal */}
+      <MemoryModal
+        isOpen={isMemoryModalOpen}
+        onClose={() => setIsMemoryModalOpen(false)}
+        chatMessages={messages}
+        onMemoryCountChange={(count) => setMemoryCount(count)}
+      />
+
       {/* Live Voice Call Modal */}
       <LiveVoiceCallModal
         isOpen={isLiveCallOpen}
         onClose={() => setIsLiveCallOpen(false)}
         selectedVoicePresetId={selectedVoicePresetId}
         onSelectVoicePreset={handleSelectVoicePreset}
+        onMemoriesUpdated={fetchMemoryCount}
       />
     </div>
   );

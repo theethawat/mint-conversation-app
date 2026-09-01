@@ -41,3 +41,32 @@ export interface LiveTranscriptionItem {
   timestamp: number;
   isFinal?: boolean;
 }
+
+export type MemoryCategory =
+  | "preferences"
+  | "work_study"
+  | "daily_life"
+  | "friendship"
+  | "important";
+
+export interface MemoryItem {
+  id: string;
+  fact: string; // The extracted concise piece of information in natural Thai
+  category: MemoryCategory;
+  source: "chat" | "voice" | "manual";
+  timestamp: number;
+  pinned?: boolean;
+  context?: string; // Optional snippet of original conversation
+}
+
+export interface ExtractMemoriesRequest {
+  conversations: Array<{ sender: "user" | "mint"; text: string }>;
+  source?: "chat" | "voice";
+}
+
+export interface ExtractMemoriesResponse {
+  newMemories: MemoryItem[];
+  totalMemories: number;
+  message?: string;
+}
+

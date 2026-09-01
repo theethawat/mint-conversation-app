@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Heart, ShieldCheck, MapPin, Coffee, KeyRound, Lock, Volume2, Sparkles } from "lucide-react";
+import { X, Heart, ShieldCheck, MapPin, Coffee, KeyRound, Lock, Volume2, Sparkles, Brain } from "lucide-react";
 import { MINT_PROFILE, VOICE_PRESETS } from "../characterData";
 
 interface CharacterProfileModalProps {
@@ -7,6 +7,7 @@ interface CharacterProfileModalProps {
   onClose: () => void;
   selectedVoicePresetId?: string;
   onOpenVoiceSettings?: () => void;
+  onOpenMemories?: () => void;
   onChangePasscode?: () => void;
   onLockApp?: () => void;
 }
@@ -16,6 +17,7 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
   onClose,
   selectedVoicePresetId = "soft-mint",
   onOpenVoiceSettings,
+  onOpenMemories,
   onChangePasscode,
   onLockApp,
 }: CharacterProfileModalProps) => {
@@ -105,6 +107,35 @@ export const CharacterProfileModal: React.FC<CharacterProfileModalProps> = ({
               >
                 <Volume2 className="w-3.5 h-3.5 text-rose-500" />
                 <span>เปลี่ยนโทนเสียง / สไตล์พูด (4 ตัวเลือก)</span>
+              </button>
+            )}
+          </div>
+
+          {/* Mint's Memories Section */}
+          <div className="bg-emerald-50/50 rounded-2xl p-4 border border-emerald-200/80">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-2 font-semibold text-emerald-950">
+                <Brain className="w-4 h-4 text-emerald-700" />
+                <span>สมุดบันทึกความทรงจำของมิ้นท์</span>
+              </div>
+              <span className="text-xs font-bold text-emerald-800 bg-white/80 border border-emerald-200 px-2.5 py-0.5 rounded-full shadow-2xs">
+                🍃 AI Long-Term Memory
+              </span>
+            </div>
+            <p className="text-xs text-gray-600 leading-relaxed mb-2.5">
+              มิ้นท์จะคอยจดจำสิ่งสำคัญ ความชอบ การเรียน ป.เอก และเรื่องราวที่ตินเล่าให้ฟัง เพื่อนำมาใช้พูดคุยอย่างเป็นธรรมชาติและใส่ใจ
+            </p>
+            {onOpenMemories && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenMemories();
+                }}
+                className="w-full py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-semibold flex items-center justify-center gap-1.5 shadow-2xs transition-colors cursor-pointer"
+              >
+                <Brain className="w-3.5 h-3.5 text-emerald-700" />
+                <span>เปิดสมุดความทรงจำ (ดู / จัดการ / สรุปความทรงจำ)</span>
               </button>
             )}
           </div>

@@ -23,6 +23,7 @@ interface LiveVoiceCallModalProps {
   onClose: () => void;
   selectedVoicePresetId: string;
   onSelectVoicePreset: (presetId: string) => void;
+  onMemoriesUpdated?: () => void;
 }
 
 export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
@@ -30,6 +31,7 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
   onClose,
   selectedVoicePresetId,
   onSelectVoicePreset,
+  onMemoriesUpdated,
 }) => {
   const [callStatus, setCallStatus] = useState<
     "connecting" | "connected" | "error" | "ended"
@@ -241,6 +243,28 @@ export const LiveVoiceCallModal: React.FC<LiveVoiceCallModalProps> = ({
   };
 
   const handleEndCall = () => {
+    // If there were conversations during the call, extract memories
+    if (transcriptions.length >= 2) {
+      const payload = {
+        conversations: transcriptions.map((t) => ({
+          sender: t.sender,
+          text: t.text,
+        })),
+        source: "voice",
+      };
+      fetch("/api/memories/extract", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+        .then(() => {
+          onMemoriesUpdated?.();
+        })
+        .catch((err) => {
+          console.error("Error extracting memories from voice call:", err);
+        });
+    }
+
     cleanupAudio();
     if (wsRef.current) {
       wsRef.current.close();

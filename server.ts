@@ -8,7 +8,16 @@ import dotenv from "dotenv";
 import {
   MINT_SYSTEM_INSTRUCTION,
   INITIAL_GREETING_FALLBACK,
+  buildMintSystemInstruction,
 } from "./src/characterData";
+import {
+  getAllMemories,
+  addMemory,
+  updateMemory,
+  deleteMemory,
+  togglePinMemory,
+  extractMemoriesFromConversation,
+} from "./memoryService";
 
 dotenv.config();
 
@@ -140,6 +149,131 @@ async function startServer() {
     res.json({ success: true, message: "เปลี่ยนรหัสผ่านเรียบร้อยแล้ว" });
   });
 
+  // ==========================================
+  // Memory Management & Extraction Endpoints
+  // ==========================================
+
+  // Get all memories
+  app.get("/api/memories", async (req, res) => {
+    try {
+      const memories = await getAllMemories();
+      res.json({ memories });
+    } catch (err: any) {
+      console.error("Error in GET /api/memories:", err);
+      res.status(500).json({ error: "Failed to fetch memories" });
+    }
+  });
+
+  // Add a new memory manually
+  app.post("/api/memories", async (req, res) => {
+    try {
+      const { fact, category, pinned, context } = req.body;
+      if (!fact || typeof fact !== "string" || fact.trim().length === 0) {
+        res.status(400).json({ error: "Fact text is required" });
+        return;
+      }
+
+      const memory = await addMemory(
+        fact.trim(),
+        category || "daily_life",
+        "manual",
+        context,
+        Boolean(pinned)
+      );
+      res.json({ success: true, memory });
+    } catch (err: any) {
+      console.error("Error in POST /api/memories:", err);
+      res.status(500).json({ error: "Failed to add memory" });
+    }
+  });
+
+  // Update an existing memory
+  app.put("/api/memories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { fact, category, pinned, context } = req.body;
+      const updated = await updateMemory(id, {
+        ...(fact !== undefined && { fact: fact.trim() }),
+        ...(category !== undefined && { category }),
+        ...(pinned !== undefined && { pinned }),
+        ...(context !== undefined && { context }),
+      });
+
+      if (!updated) {
+        res.status(404).json({ error: "Memory not found" });
+        return;
+      }
+
+      res.json({ success: true, memory: updated });
+    } catch (err: any) {
+      console.error("Error in PUT /api/memories/:id:", err);
+      res.status(500).json({ error: "Failed to update memory" });
+    }
+  });
+
+  // Delete a memory
+  app.delete("/api/memories/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await deleteMemory(id);
+      if (!deleted) {
+        res.status(404).json({ error: "Memory not found" });
+        return;
+      }
+      res.json({ success: true, message: "Memory deleted successfully" });
+    } catch (err: any) {
+      console.error("Error in DELETE /api/memories/:id:", err);
+      res.status(500).json({ error: "Failed to delete memory" });
+    }
+  });
+
+  // Toggle pin status of a memory
+  app.post("/api/memories/:id/pin", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updated = await togglePinMemory(id);
+      if (!updated) {
+        res.status(404).json({ error: "Memory not found" });
+        return;
+      }
+      res.json({ success: true, memory: updated });
+    } catch (err: any) {
+      console.error("Error in POST /api/memories/:id/pin:", err);
+      res.status(500).json({ error: "Failed to toggle pin on memory" });
+    }
+  });
+
+  // Extract memories from a conversation list or transcript
+  app.post("/api/memories/extract", async (req, res) => {
+    try {
+      const { conversations, source } = req.body;
+      if (!conversations || !Array.isArray(conversations) || conversations.length === 0) {
+        res.status(400).json({ error: "Conversations array is required" });
+        return;
+      }
+
+      const ai = getGeminiClient();
+      const newMemories = await extractMemoriesFromConversation(
+        ai,
+        conversations,
+        source === "voice" ? "voice" : "chat"
+      );
+
+      const all = await getAllMemories();
+      res.json({
+        newMemories,
+        totalMemories: all.length,
+        message:
+          newMemories.length > 0
+            ? `มิ้นท์บันทึกความทรงจำใหม่ได้ ${newMemories.length} เรื่องแล้วน้า 🍃`
+            : "มิ้นท์จำเรื่องราวในนี้ได้หมดแล้วจ้า ไม่มีเรื่องใหม่เพิ่มเติมนะ",
+      });
+    } catch (err: any) {
+      console.error("Error in /api/memories/extract:", err);
+      res.status(500).json({ error: "Failed to extract memories" });
+    }
+  });
+
   // Chat endpoint
   app.post("/api/chat", async (req, res) => {
     try {
@@ -150,6 +284,10 @@ async function startServer() {
       }
 
       const ai = getGeminiClient();
+
+      // Retrieve all long-term memories to build dynamic system instruction
+      const memories = await getAllMemories();
+      const dynamicSystemInstruction = buildMintSystemInstruction(memories);
 
       // Build contents array for Gemini
       const contents: Array<{ role: string; parts: Array<{ text: string }> }> =
@@ -177,7 +315,7 @@ async function startServer() {
         model: "gemini-3.7-flash",
         contents,
         config: {
-          systemInstruction: MINT_SYSTEM_INSTRUCTION,
+          systemInstruction: dynamicSystemInstruction,
           temperature: 0.9,
           topP: 0.95,
         },
@@ -185,6 +323,27 @@ async function startServer() {
 
       const responseText = response.text || "";
       res.json({ text: responseText });
+
+      // Asynchronously trigger intelligent memory extraction in the background
+      if (message && message.trim().length > 5) {
+        setTimeout(async () => {
+          try {
+            const recentConvo = [
+              ...(Array.isArray(history)
+                ? history.slice(-4).map((h: any) => ({
+                    sender: h.role === "user" ? "user" : "mint",
+                    text: h.text,
+                  }))
+                : []),
+              { sender: "user", text: message },
+              { sender: "mint", text: responseText },
+            ];
+            await extractMemoriesFromConversation(ai, recentConvo, "chat");
+          } catch (extractErr) {
+            console.error("Background memory extraction error:", extractErr);
+          }
+        }, 100);
+      }
     } catch (err: any) {
       console.error("Error in /api/chat:", err);
       res.status(500).json({
@@ -261,12 +420,15 @@ async function startServer() {
   app.get("/api/initial-greeting", async (req, res) => {
     try {
       const ai = getGeminiClient();
+      const memories = await getAllMemories();
+      const dynamicSystemInstruction = buildMintSystemInstruction(memories);
+
       const response = await ai.models.generateContent({
         model: "gemini-3.7-flash",
         contents:
-          "ทักทายตินในฐานะมิ้นท์ เพื่อนสนิทที่น่ารัก อ่อนหวาน เป็นกันเอง โดยชวนคุยเรื่องชีวิตประจำวัน อากาศที่มิยาซากิ ความเป็นอยู่ หรือชวนกินขนม/ไอติมด้วยความเป็นเพื่อนที่อบอุ่นและจริงใจ ตามกฎและบุคลิกภาพอย่างเคร่งครัด",
+          "ทักทายตินในฐานะมิ้นท์ เพื่อนสนิทที่น่ารัก อ่อนหวาน เป็นกันเอง โดยชวนคุยเรื่องชีวิตประจำวัน อากาศที่มิยาซากิ ความเป็นอยู่ สิ่งที่ตินชอบ หรือเรื่องที่ตินเคยเล่าให้ฟังด้วยความเป็นเพื่อนที่อบอุ่นและจริงใจ ตามกฎและบุคลิกภาพอย่างเคร่งครัด",
         config: {
-          systemInstruction: MINT_SYSTEM_INSTRUCTION,
+          systemInstruction: dynamicSystemInstruction,
           temperature: 0.9,
         },
       });
@@ -295,6 +457,7 @@ async function startServer() {
   wss.on("connection", async (clientWs: WebSocket, request: http.IncomingMessage) => {
     console.log("Client connected to Live Voice WebSocket");
     let session: any = null;
+    const callTranscript: Array<{ sender: "user" | "mint"; text: string }> = [];
 
     try {
       const parsedUrl = new URL(
@@ -306,6 +469,11 @@ async function startServer() {
 
       const ai = getGeminiClient();
 
+      // Retrieve memories for live voice call context
+      const memories = await getAllMemories();
+      const liveSystemInstruction =
+        buildMintSystemInstruction(memories) + presetConfig.liveInstruction;
+
       session = await ai.live.connect({
         model: "gemini-3.1-flash-live-preview",
         config: {
@@ -316,9 +484,7 @@ async function startServer() {
               prebuiltVoiceConfig: { voiceName: presetConfig.voiceName },
             },
           },
-          systemInstruction:
-            MINT_SYSTEM_INSTRUCTION +
-            presetConfig.liveInstruction,
+          systemInstruction: liveSystemInstruction,
           outputAudioTranscription: {},
           inputAudioTranscription: {},
         },
@@ -345,6 +511,13 @@ async function startServer() {
                   text: outputTrans,
                 }),
               );
+
+              const last = callTranscript[callTranscript.length - 1];
+              if (last && last.sender === "mint") {
+                last.text += outputTrans;
+              } else {
+                callTranscript.push({ sender: "mint", text: outputTrans });
+              }
             }
 
             // Handle input transcription (Tin's spoken words)
@@ -357,6 +530,13 @@ async function startServer() {
                   text: inputTrans,
                 }),
               );
+
+              const last = callTranscript[callTranscript.length - 1];
+              if (last && last.sender === "user") {
+                last.text += inputTrans;
+              } else {
+                callTranscript.push({ sender: "user", text: inputTrans });
+              }
             }
 
             // Handle model turnaround / completion
@@ -413,6 +593,17 @@ async function startServer() {
           session?.close();
         } catch (e) {
           // ignore
+        }
+
+        // When call ends, extract any new memories from the voice transcript in the background
+        if (callTranscript.length >= 2) {
+          setTimeout(async () => {
+            try {
+              await extractMemoriesFromConversation(ai, callTranscript, "voice");
+            } catch (err) {
+              console.error("Error extracting memories from voice call transcript:", err);
+            }
+          }, 200);
         }
       });
     } catch (err: any) {

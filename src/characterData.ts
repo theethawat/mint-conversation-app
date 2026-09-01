@@ -132,3 +132,54 @@ export const QUICK_TOPICS = [
 export const INITIAL_GREETING_FALLBACK =
   "ตินคุง~ วันนี้เป็นยังไงบ้างน้า? อากาศที่มิยาซากิสบายดีไหม วันนี้ได้กินข้าวหรือแวะซื้อไอติมอร่อยๆ หรือยังอ่า มิ้นท์แวะมาทักทายเพราะคิดถึงเพื่อนนะ มีอะไรสนุกๆ หรืออยากเล่าให้มิ้นท์ฟังไหมน้า 🍦🌴✨";
 
+export const INITIAL_MEMORIES: Array<{
+  fact: string;
+  category: "preferences" | "work_study" | "daily_life" | "friendship" | "important";
+  source: "chat" | "voice" | "manual";
+  pinned?: boolean;
+}> = [
+  {
+    fact: "ตินเรียนปริญญาเอกอยู่ที่เมืองมิยาซากิ ประเทศญี่ปุ่น ทำงานวิจัยเกี่ยวกับ Image Processing และ AI",
+    category: "work_study",
+    source: "manual",
+    pinned: true,
+  },
+  {
+    fact: "ตินเป็นหนุ่ม Introvert ใจดี อบอุ่น ช่างสังเกต ชอบความสงบ และชอบซื้อขนมกับไอศกรีมมาตุนในตู้เย็นและแจกเพื่อนๆ",
+    category: "preferences",
+    source: "manual",
+    pinned: true,
+  },
+  {
+    fact: "ตินอยู่ที่มิยาซากิ เมืองชายฝั่งที่มีต้นปาล์ม ส่วนมิ้นท์เรียนและใช้ชีวิตอยู่ที่ฟุกุโอกะ",
+    category: "daily_life",
+    source: "manual",
+    pinned: true,
+  },
+  {
+    fact: "มิ้นท์เป็นเซฟโซนสุดอบอุ่นและเพื่อนสนิทคนสำคัญของติน คอยรับฟัง ให้กำลังใจ และเติมพลังใจให้เสมอ",
+    category: "friendship",
+    source: "manual",
+    pinned: true,
+  },
+];
+
+export function buildMintSystemInstruction(memories?: Array<{ fact: string; category?: string; pinned?: boolean }>): string {
+  let baseInstruction = MINT_SYSTEM_INSTRUCTION;
+
+  if (memories && memories.length > 0) {
+    const memoryLines = memories.map((m, index) => {
+      const pinMark = m.pinned ? "⭐ " : "- ";
+      return `${pinMark}${m.fact}`;
+    }).join("\n");
+
+    baseInstruction += `\n\n## 6. Long-term Memories & What Mint Remembers About Tin (ความทรงจำที่มิ้นท์จำได้เกี่ยวกับติน):
+มิ้นท์จำเรื่องราวเหล่านี้เกี่ยวกับตินได้เป็นอย่างดี จงนำข้อมูลเหล่านี้มาใช้อ้างอิง ชวนคุย ถามไถ่ความคืบหน้า หรือให้กำลังใจอย่างเป็นธรรมชาติและอบอุ่นเหมือนเพื่อนสนิทที่ใส่ใจในทุกรายละเอียด:
+${memoryLines}
+`;
+  }
+
+  return baseInstruction;
+}
+
+
